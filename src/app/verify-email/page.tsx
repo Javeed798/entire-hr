@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react"
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CheckCircle2, Mail, ArrowRight, Building2, Clock, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
-import { apiClient } from "@/lib/api-client";
+import { trpcServer } from "@/lib/trpc-server";
 
 const otpSchema = z.object({
   otp: z.string().min(6, "OTP must be 6 digits").max(6, "OTP must be 6 digits"),
@@ -19,7 +19,7 @@ const otpSchema = z.object({
 
 type OTPFormData = z.infer<typeof otpSchema>;
 
-export default function VerifyEmailPage() {
+function VerifyEmailContent() {
   const [isLoading, setIsLoading] = useState(false);
   const [isResending, setIsResending] = useState(false);
   const [email, setEmail] = useState("");
@@ -81,19 +81,19 @@ export default function VerifyEmailPage() {
 
     setIsLoading(true);
     try {
-      const response = await apiClient.post("/api/auth/verify-otp", {
+      const response = await trpcServer.auth.verifyOtp.mutate({
         email,
         otp: data.otp,
       });
 
-      if (response.data.success) {
+      if (response.success) {
         toast.success("Email verified successfully! Welcome to Entire!");
         localStorage.removeItem('pendingEmail');
         localStorage.removeItem('pendingUserName');
         router.push("/login");
       }
     } catch (error: any) {
-      toast.error(error.response?.data?.error || "Failed to verify OTP");
+      toast.error(error.message || "Failed to verify OTP");
     } finally {
       setIsLoading(false);
     }
@@ -108,17 +108,17 @@ export default function VerifyEmailPage() {
 
     setIsResending(true);
     try {
-      const response = await apiClient.post("/api/auth/send-otp", {
+      const response = await trpcServer.auth.sendOtp.mutate({
         email,
         name: localStorage.getItem('pendingUserName') || undefined,
       });
 
-      if (response.data.success) {
+      if (response.success) {
         toast.success("OTP sent successfully!");
         setCountdown(60); // 60 seconds cooldown
       }
     } catch (error: any) {
-      toast.error(error.response?.data?.error || "Failed to resend OTP");
+      toast.error(error.message || "Failed to resend OTP");
     } finally {
       setIsResending(false);
     }
@@ -325,5 +325,13 @@ export default function VerifyEmailPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function VerifyEmailPage() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <VerifyEmailContent />
+    </Suspense>
   );
 }

@@ -17,12 +17,13 @@ import {
   Activity
 } from 'lucide-react';
 import Link from 'next/link';
-import { useSession } from '@/hooks/use-auth';
-import { useLogout } from '@/hooks/api/use-auth';
+import { useAuth } from '@/contexts/auth-context';
+import { useLogout } from '@/hooks/trpc/use-auth';
 import BetterAuthRouteGuard from '@/components/auth/better-auth-route-guard';
 import { OrganizationsSection } from '@/components/dashboard/organizations-section';
 import { UsersSection } from '@/components/dashboard/users-section';
 import { UserProfileSection } from '@/components/dashboard/user-profile-section';
+import { useSession } from '@/hooks/trpc/use-session';
 
 export default function DashboardPage() {
   return (
@@ -33,12 +34,11 @@ export default function DashboardPage() {
 }
 
 function DashboardContent() {
-  const { data: session } = useSession();
-  const logoutMutation = useLogout();
+  const { user, logout } = useAuth();
 
   const handleLogout = async () => {
     try {
-      await logoutMutation.mutateAsync();
+      await logout();
     } catch (error) {
       // Error is handled in the hook
     }
@@ -75,7 +75,7 @@ function DashboardContent() {
         {/* Welcome Section */}
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-foreground mb-2">
-            Welcome back, {session?.user?.name || session?.user?.email}!
+            Welcome back, {user?.name || user?.email}!
           </h1>
           <p className="text-muted-foreground">
             Here's what's happening with your HR operations today.

@@ -23,7 +23,7 @@ import {
   Lock
 } from "lucide-react";
 import { toast } from "sonner";
-import { useRegister } from "@/hooks/api/use-auth";
+import { useRegister } from "@/hooks/trpc/use-auth";
 
 const registerSchema = z.object({
   // Basic Information
@@ -77,8 +77,8 @@ export default function EnhancedRegisterForm() {
         firstName: data.firstName,
         lastName: data.lastName,
         phone: data.phone,
-        dateOfBirth: data.dateOfBirth ? new Date(data.dateOfBirth) : undefined,
-        gender: data.gender,
+        dateOfBirth: data.dateOfBirth,
+        gender: data.gender as "MALE" | "FEMALE" | "OTHER" | "PREFER_NOT_TO_SAY" | undefined,
       });
       
       // Store email and name for verification page

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Building2, Lock, Eye, EyeOff, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
-import { apiClient } from "@/lib/api-client";
+import { trpcServer } from "@/lib/trpc-server";
 
 const resetPasswordSchema = z.object({
   password: z.string().min(8, "Password must be at least 8 characters"),
@@ -23,7 +23,7 @@ const resetPasswordSchema = z.object({
 
 type ResetPasswordFormData = z.infer<typeof resetPasswordSchema>;
 
-export default function ResetPasswordPage() {
+function ResetPasswordContent() {
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -51,11 +51,9 @@ export default function ResetPasswordPage() {
       }
 
       try {
-        const response = await apiClient.post("/api/auth/verify-reset-token", {
-          token,
-        });
+        const response = await trpcServer.auth.verifyResetToken.mutate({ token });
 
-        if (response.data.success) {
+        if (response.success) {
           setIsValidToken(true);
         } else {
           toast.error("Invalid or expired reset token");
@@ -77,17 +75,17 @@ export default function ResetPasswordPage() {
 
     setIsLoading(true);
     try {
-      const response = await apiClient.post("/api/auth/reset-password", {
+      const response = await trpcServer.auth.resetPassword.mutate({
         token,
         password: data.password,
       });
 
-      if (response.data.success) {
+      if (response.success) {
         toast.success("Password reset successfully! You can now sign in.");
         router.push("/login");
       }
     } catch (error: any) {
-      toast.error(error.response?.data?.error || "Failed to reset password");
+      toast.error(error.message || "Failed to reset password");
     } finally {
       setIsLoading(false);
     }
@@ -256,5 +254,13 @@ export default function ResetPasswordPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function ResetPasswordPage() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <ResetPasswordContent />
+    </Suspense>
   );
 }

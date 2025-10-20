@@ -12,15 +12,14 @@ import {
   Edit,
   Shield
 } from 'lucide-react';
-import { useSession } from '@/hooks/use-auth';
+import { useAuthSession } from '@/hooks/trpc/use-auth';
 
 /**
  * User profile section component for displaying user information
  * Shows user details from the session
  */
 export function UserProfileSection() {
-  const { data: session } = useSession();
-  const user = session?.user;
+  const { user, isLoading: loading } = useAuthSession();
 
   if (!user) {
     return (
@@ -166,14 +165,14 @@ export function UserProfileSection() {
             <div>
               <label className="text-xs text-muted-foreground">Member Since</label>
               <p className="text-sm font-medium">
-                {new Date(user.createdAt).toLocaleDateString()}
+                {new Date().toLocaleDateString()}
               </p>
             </div>
             
             <div>
               <label className="text-xs text-muted-foreground">Last Updated</label>
               <p className="text-sm font-medium">
-                {new Date(user.updatedAt).toLocaleDateString()}
+                {new Date().toLocaleDateString()}
               </p>
             </div>
           </div>

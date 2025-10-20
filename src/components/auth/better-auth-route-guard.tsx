@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useSession } from "@/hooks/use-auth";
+import { useAuth } from "@/contexts/auth-context";
 import { Loader2 } from "lucide-react";
 
 interface RouteGuardProps {
@@ -18,21 +18,21 @@ export default function BetterAuthRouteGuard({
   requireRole,
   redirectTo = "/login",
 }: RouteGuardProps) {
-  const { data: session, isPending } = useSession();
+  const { user, isAuthenticated, isLoading } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    if (isPending) return;
+    if (isLoading) return;
 
     // If authentication is required but user is not authenticated
-    if (requireAuth && !session?.user) {
+    if (requireAuth && !isAuthenticated) {
       router.push(redirectTo);
       return;
     }
 
     // If user is authenticated but role is required
-    if (session?.user && requireRole && requireRole.length > 0) {
-      const userRole = (session.user as any).role;
+    if (isAuthenticated && requireRole && requireRole.length > 0) {
+      const userRole = user?.role;
       if (!userRole || !requireRole.includes(userRole)) {
         router.push("/unauthorized");
         return;
@@ -40,14 +40,14 @@ export default function BetterAuthRouteGuard({
     }
 
     // If user is authenticated but trying to access auth pages
-    if (!requireAuth && session?.user) {
+    if (!requireAuth && isAuthenticated) {
       router.push("/dashboard");
       return;
     }
-  }, [session, isPending, requireAuth, requireRole, redirectTo, router]);
+  }, [isAuthenticated, isLoading, user, requireAuth, requireRole, redirectTo, router]);
 
   // Show loading spinner while checking authentication
-  if (isPending) {
+  if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Loader2 className="h-8 w-8 animate-spin" />
@@ -56,20 +56,20 @@ export default function BetterAuthRouteGuard({
   }
 
   // If authentication is required but user is not authenticated, don't render children
-  if (requireAuth && !session?.user) {
+  if (requireAuth && !isAuthenticated) {
     return null;
   }
 
   // If user is authenticated but doesn't have required role, don't render children
-  if (session?.user && requireRole && requireRole.length > 0) {
-    const userRole = (session.user as any).role;
+  if (isAuthenticated && requireRole && requireRole.length > 0) {
+    const userRole = user?.role;
     if (!userRole || !requireRole.includes(userRole)) {
       return null;
     }
   }
 
   // If user is authenticated but trying to access auth pages, don't render children
-  if (!requireAuth && session?.user) {
+  if (!requireAuth && isAuthenticated) {
     return null;
   }
 

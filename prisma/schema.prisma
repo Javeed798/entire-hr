@@ -1,12 +1,15 @@
 // This is your Prisma schema file
+// Optimized for production with proper indexing and relationships
 
 generator client {
   provider = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
 }
 
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+  extensions = [pgcrypto]
 }
 
 // User model for Better Auth
@@ -18,12 +21,14 @@ model User {
   image         String?
   emailVerified Boolean   @default(false)
   role          Role      @default(ADMIN)
+  
   // Personal Information
   firstName     String?
   lastName      String?
   phone         String?
   dateOfBirth   DateTime?
   gender        Gender?
+  
   // System Fields
   isActive      Boolean   @default(true)
   lastLoginAt   DateTime?
@@ -36,6 +41,11 @@ model User {
   organizations OrganizationMember[]
   profile       UserProfile?
 
+  // Indexes for performance
+  @@index([email])
+  @@index([role])
+  @@index([isActive])
+  @@index([createdAt])
   @@map("users")
 }
 
@@ -138,6 +148,9 @@ model Organization {
 
   members OrganizationMember[]
 
+  // Indexes for performance
+  @@index([name])
+  @@index([createdAt])
   @@map("organizations")
 }
 
@@ -152,7 +165,11 @@ model OrganizationMember {
   user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
+  // Indexes for performance
   @@unique([userId, organizationId])
+  @@index([userId])
+  @@index([organizationId])
+  @@index([role])
   @@map("organization_members")
 }
 

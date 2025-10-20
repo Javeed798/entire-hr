@@ -27,16 +27,15 @@ export async function middleware(request: NextRequest) {
     });
   }
 
-  // Skip middleware for static files, public pages, and API routes that don't need auth
+  // Skip middleware for static files and API routes that don't need auth
   if (
     pathname.startsWith("/_next/") ||
     pathname.startsWith("/favicon.ico") ||
     pathname.startsWith("/api/auth/") ||
+    pathname.startsWith("/api/trpc/") || // Allow tRPC routes
     pathname === "/api/health" ||
-    pathname === "/" || // Home page is public
-    pathname.startsWith("/login") ||
-    pathname.startsWith("/register") ||
-    pathname.startsWith("/verify-email")
+    pathname === "/api/debug" || // Allow debug endpoint
+    pathname === "/" // Home page is public
   ) {
     return NextResponse.next();
   }
@@ -114,7 +113,7 @@ export async function middleware(request: NextRequest) {
   response.headers.set("X-Request-ID", crypto.randomUUID());
 
   // Handle authentication for protected routes
-  if (pathname.startsWith("/api/") && !pathname.startsWith("/api/auth/")) {
+  if (pathname.startsWith("/api/") && !pathname.startsWith("/api/auth/") && !pathname.startsWith("/api/trpc/") && pathname !== "/api/debug") {
     try {
       const session = await auth.api.getSession({
         headers: request.headers,
@@ -133,42 +132,52 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  // Handle protected pages
-  if (pathname.startsWith("/dashboard") || pathname.startsWith("/admin")) {
-    try {
-      const session = await auth.api.getSession({
-        headers: request.headers,
-      });
+  // Check authentication for ALL routes except public ones
+  try {
+    const session = await auth.api.getSession({
+      headers: request.headers,
+    });
 
-      if (!session) {
-        return NextResponse.redirect(new URL("/login", request.url));
+    // If user is authenticated
+    if (session) {
+      // Redirect authenticated users away from auth pages
+      if (
+        pathname.startsWith("/login") ||
+        pathname.startsWith("/register") ||
+        pathname.startsWith("/verify-email") ||
+        pathname.startsWith("/reset-password")
+      ) {
+        return NextResponse.redirect(new URL("/dashboard", request.url));
       }
 
-      // Check role-based access
+      // Check role-based access for admin routes
       if (pathname.startsWith("/admin")) {
         const userRole = (session.user as any).role;
         if (userRole !== "ADMIN") {
           return NextResponse.redirect(new URL("/dashboard", request.url));
         }
       }
-    } catch (error) {
-      console.error("Auth middleware error:", error);
-      return NextResponse.redirect(new URL("/login", request.url));
-    }
-  }
-
-  // Handle redirects for authenticated users on auth pages
-  if (pathname.startsWith("/login") || pathname.startsWith("/register")) {
-    try {
-      const session = await auth.api.getSession({
-        headers: request.headers,
-      });
-
-      if (session) {
-        return NextResponse.redirect(new URL("/dashboard", request.url));
+    } else {
+      // If user is NOT authenticated, redirect to login for protected routes
+      if (
+        pathname.startsWith("/dashboard") ||
+        pathname.startsWith("/admin") ||
+        pathname.startsWith("/organization/") ||
+        pathname.startsWith("/create-organization")
+      ) {
+        return NextResponse.redirect(new URL("/login", request.url));
       }
-    } catch (error) {
-      // Ignore auth errors on auth pages
+    }
+  } catch (error) {
+    console.error("Auth middleware error:", error);
+    // If auth check fails, redirect to login for protected routes
+    if (
+      pathname.startsWith("/dashboard") ||
+      pathname.startsWith("/admin") ||
+      pathname.startsWith("/organization/") ||
+      pathname.startsWith("/create-organization")
+    ) {
+      return NextResponse.redirect(new URL("/login", request.url));
     }
   }
 

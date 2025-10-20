@@ -19,7 +19,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { Building2, Mail, Lock, Eye, EyeOff, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
-import { useLogin, useSocialLogin } from "@/hooks/api/use-auth";
+import { useAuth } from "@/contexts/auth-context";
 
 const loginSchema = z.object({
   email: z.string().min(1, "Email is required"),
@@ -34,8 +34,7 @@ export default function EnhancedLoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const router = useRouter();
-  const loginMutation = useLogin();
-  const socialLoginMutation = useSocialLogin();
+  const { login } = useAuth();
 
   const {
     register,
@@ -56,14 +55,13 @@ export default function EnhancedLoginForm() {
     setIsLoading(true);
     try {
       console.log("Attempting login...");
-      await loginMutation.mutateAsync({
-        email: data.email,
-        password: data.password,
-      });
-
+      await login(data.email, data.password);
+      
       console.log("Login successful");
       toast.success("Welcome back!");
-      router.push("/dashboard");
+      
+      // The middleware will handle the redirect based on user's organization status
+      // No need to manually redirect here
     } catch (error: any) {
       console.error("Login error:", error);
       toast.error(error.message || "Login failed");
@@ -73,16 +71,8 @@ export default function EnhancedLoginForm() {
   };
 
   const handleSocialLogin = async (provider: "google" | "github") => {
-    setIsLoading(true);
-    try {
-      await socialLoginMutation.mutateAsync({ provider });
-      toast.success(`Signed in with ${provider}`);
-      router.push("/dashboard");
-    } catch (error: any) {
-      toast.error(`Failed to sign in with ${provider}`);
-    } finally {
-      setIsLoading(false);
-    }
+    // TODO: Implement social login with tRPC
+    toast.info(`Social login with ${provider} coming soon`);
   };
 
   return (
@@ -160,6 +150,7 @@ export default function EnhancedLoginForm() {
                       <Input
                         id="email"
                         type="email"
+                        style={{ borderRadius: '0' }}
                         {...register("email")}
                         className={`pl-10 h-10 ${
                           errors.email
@@ -186,6 +177,7 @@ export default function EnhancedLoginForm() {
                       <Input
                         id="password"
                         type={showPassword ? "text" : "password"}
+                        style={{ borderRadius: '0' }}
                         {...register("password")}
                         className={`pl-10 pr-10 h-10 ${
                           errors.password

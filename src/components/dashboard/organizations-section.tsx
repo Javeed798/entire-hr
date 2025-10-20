@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Building2, Plus, Users, Settings, Trash2 } from 'lucide-react';
-import { useOrganizations, useCreateOrganization, useDeleteOrganization } from '@/hooks/api/use-organizations';
+import { useOrganizations, useCreateOrganization, useDeleteOrganization } from '@/hooks/trpc/use-organizations';
 import { useState } from 'react';
 
 /**
@@ -12,7 +12,8 @@ import { useState } from 'react';
  * Displays list of organizations with create/delete functionality
  */
 export function OrganizationsSection() {
-  const { data: organizations = [], isLoading: loading } = useOrganizations();
+  const { data, isLoading: loading } = useOrganizations();
+  const organizations = data?.organizations || [];
   const createOrganizationMutation = useCreateOrganization();
   const deleteOrganizationMutation = useDeleteOrganization();
 
@@ -30,7 +31,7 @@ export function OrganizationsSection() {
   const handleDeleteOrganization = async (id: string) => {
     if (confirm('Are you sure you want to delete this organization?')) {
       try {
-        await deleteOrganizationMutation.mutateAsync(id);
+        await deleteOrganizationMutation.mutateAsync({ id });
       } catch (error) {
         // Error is handled in the hook
       }
@@ -91,7 +92,7 @@ export function OrganizationsSection() {
           </div>
         ) : (
           <div className="space-y-4">
-            {organizations.map((org) => (
+            {organizations.map((org: any) => (
               <div key={org.id} className="flex items-center justify-between p-4 border rounded-lg">
                 <div className="flex-1">
                   <h3 className="font-semibold">{org.name}</h3>

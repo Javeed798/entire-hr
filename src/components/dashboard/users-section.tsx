@@ -5,11 +5,12 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Users, Shield, User, UserCheck, Trash2 } from 'lucide-react';
-import { useUsers, useUpdateUser, useDeleteUser } from '@/hooks/api/use-users';
+import { useUsers, useUpdateUser, useDeleteUser } from '@/hooks/trpc/use-users';
 import { useState } from 'react';
 
 export function UsersSection() {
-  const { data: users = [], isLoading: loading } = useUsers();
+  const { data, isLoading: loading } = useUsers();
+  const users = data?.users || [];
   const updateUserMutation = useUpdateUser();
   const deleteUserMutation = useDeleteUser();
 
@@ -17,7 +18,7 @@ export function UsersSection() {
     try {
       await updateUserMutation.mutateAsync({
         id: userId,
-        data: { role: newRole as any }
+        role: newRole as any
       });
     } catch (error) {
       // Error is handled in the hook
@@ -27,7 +28,7 @@ export function UsersSection() {
   const handleDeleteUser = async (userId: string) => {
     if (confirm('Are you sure you want to delete this user?')) {
       try {
-        await deleteUserMutation.mutateAsync(userId);
+        await deleteUserMutation.mutateAsync({ id: userId });
       } catch (error) {
         // Error is handled in the hook
       }
@@ -103,7 +104,7 @@ export function UsersSection() {
           </div>
         ) : (
           <div className="space-y-4">
-            {users.map((user) => (
+            {users.map((user: any) => (
               <div key={user.id} className="flex items-center justify-between p-4 border rounded-lg">
                 <div className="flex-1">
                   <div className="flex items-center space-x-3">
